@@ -21,7 +21,7 @@
     "Thermosetting Resin Pipe"
   ],
   "notes": [
-    "GENERAL NOTE: The intent of listing in this table is to include all the types, grades, classes, and hydrostatic design bases in the listed speci- fications."
+    "GENERAL NOTE: The intent of listing in this table is to include all the types, grades, classes, and hydrostatic design bases in the listed specifications."
   ],
   "columns": [
     "Spec. No."
@@ -32,5 +32,17 @@
     {
       "spec_no": "ASTM C582"
     }
-  ]
+  ],
+  "extraction_amendments": {
+    "fecha": "2026-12-17",
+    "script": "completar_apendice_b.py",
+    "fuente": "appendix_b/fuente/APENDICE_B_ASME_B31_3_2024.pdf (escaneo; correcciones transcritas y verificadas sobre la pagina; la pasada del 2026-12-17 se cotejo ademas contra el texto del PDF)",
+    "folios_impresos": [
+      403
+    ],
+    "alcance": "Solo identificacion, estructura y texto impreso: celdas fusionadas, columnas colapsadas, cabeceras desalineadas, notas y `printed`. Los valores NO se tocan: se cotejaron fila a fila contra el impreso y son correctos.",
+    "cambios": [
+      "[2026-12-17] nota general: `speci- fications` (guion de fin de linea) -> `specifications`"
+    ]
+  }
 }

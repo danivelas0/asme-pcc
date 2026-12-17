@@ -50,19 +50,39 @@
       "minimum_c": null,
       "minimum_f": null,
       "maximum_c": 232,
-      "maximum_f": 450
+      "maximum_f": 450,
+      "printed": {
+        "size_range_dn": "8–15",
+        "nps": "1∕4–1∕2",
+        "kpa": "690",
+        "allowable_psi": "100",
+        "minimum_c": "…",
+        "minimum_f": "…",
+        "maximum_c": "232",
+        "maximum_f": "450"
+      }
     },
     {
       "astm_spec_no": "C599",
       "material": null,
-      "size_range_dn": 20,
+      "size_range_dn": "20",
       "nps": "3∕4",
       "kpa": 515,
       "allowable_psi": 75,
       "minimum_c": null,
       "minimum_f": null,
       "maximum_c": 232,
-      "maximum_f": 450
+      "maximum_f": 450,
+      "printed": {
+        "size_range_dn": "20",
+        "nps": "3∕4",
+        "kpa": "515",
+        "allowable_psi": "75",
+        "minimum_c": "…",
+        "minimum_f": "…",
+        "maximum_c": "232",
+        "maximum_f": "450"
+      }
     },
     {
       "astm_spec_no": "C599",
@@ -74,43 +94,79 @@
       "minimum_c": null,
       "minimum_f": null,
       "maximum_c": 232,
-      "maximum_f": 450
+      "maximum_f": 450,
+      "printed": {
+        "size_range_dn": "25–80",
+        "nps": "1–3",
+        "kpa": "345",
+        "allowable_psi": "50",
+        "minimum_c": "…",
+        "minimum_f": "…",
+        "maximum_c": "232",
+        "maximum_f": "450"
+      }
     },
     {
       "astm_spec_no": "C599",
       "material": null,
-      "size_range_dn": 100,
-      "nps": 4,
+      "size_range_dn": "100",
+      "nps": "4",
       "kpa": 240,
       "allowable_psi": 35,
       "minimum_c": null,
       "minimum_f": null,
       "maximum_c": 232,
-      "maximum_f": 450
+      "maximum_f": 450,
+      "printed": {
+        "size_range_dn": "100",
+        "nps": "4",
+        "kpa": "240",
+        "allowable_psi": "35",
+        "minimum_c": "…",
+        "minimum_f": "…",
+        "maximum_c": "232",
+        "maximum_f": "450"
+      }
     },
     {
       "astm_spec_no": "C599",
       "material": null,
-      "size_range_dn": 150,
-      "nps": 6,
+      "size_range_dn": "150",
+      "nps": "6",
       "kpa": 138,
       "allowable_psi": 20,
       "minimum_c": null,
       "minimum_f": null,
       "maximum_c": 232,
-      "maximum_f": 450
+      "maximum_f": 450,
+      "printed": {
+        "size_range_dn": "150",
+        "nps": "6",
+        "kpa": "138",
+        "allowable_psi": "20",
+        "minimum_c": "…",
+        "minimum_f": "…",
+        "maximum_c": "232",
+        "maximum_f": "450"
+      }
     }
   ],
   "extraction_amendments": {
-    "fecha": "2026-09-07",
+    "fecha": "2026-12-17",
     "script": "completar_apendice_b.py",
-    "fuente": "appendix_b/fuente/APENDICE_B_ASME_B31_3_2024.pdf (escaneo, sin capa de texto; correcciones transcritas y verificadas a ojo sobre la pagina ampliada)",
+    "fuente": "appendix_b/fuente/APENDICE_B_ASME_B31_3_2024.pdf (escaneo; correcciones transcritas y verificadas sobre la pagina; la pasada del 2026-12-17 se cotejo ademas contra el texto del PDF)",
     "folios_impresos": [
       404
     ],
-    "alcance": "Solo identificacion y estructura: celdas fusionadas, columnas colapsadas, cabeceras desalineadas y notas. Los valores NO se tocan: se cotejaron fila a fila contra el impreso y son correctos.",
+    "alcance": "Solo identificacion, estructura y texto impreso: celdas fusionadas, columnas colapsadas, cabeceras desalineadas, notas y `printed`. Los valores NO se tocan: se cotejaron fila a fila contra el impreso y son correctos.",
     "cambios": [
-      "cabecera desalineada: ['°C','°F','Maximum °F'] -> ['Minimum °C','Minimum °F','Maximum °C','Maximum °F']. El campo `c` guardaba el MAXIMO (232 C), no el minimo"
+      "cabecera desalineada: ['°C','°F','Maximum °F'] -> ['Minimum °C','Minimum °F','Maximum °C','Maximum °F']. El campo `c` guardaba el MAXIMO (232 C), no el minimo",
+      "[2026-12-17] fila 1: size_range_dn 20 -> '20' (siempre cadena: el impreso mezcla rangos y numeros)",
+      "[2026-12-17] fila 3: size_range_dn 100 -> '100' (siempre cadena: el impreso mezcla rangos y numeros)",
+      "[2026-12-17] fila 3: nps 4 -> '4' (siempre cadena: el impreso mezcla rangos y numeros)",
+      "[2026-12-17] fila 4: size_range_dn 150 -> '150' (siempre cadena: el impreso mezcla rangos y numeros)",
+      "[2026-12-17] fila 4: nps 6 -> '6' (siempre cadena: el impreso mezcla rangos y numeros)",
+      "[2026-12-17] `printed` en 5 filas: texto de cada celda tal como sale en el folio (size_range_dn, nps, kpa, allowable_psi, minimum_c, minimum_f, maximum_c, maximum_f)"
     ]
   }
 }

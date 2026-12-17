@@ -41,6 +41,18 @@ Se conservan tal como estan impresas (Regla 9) y se dejan declaradas en
 3. B-6, fila F1282 a 862 kPa: imprime 100 psi donde sus filas gemelas imprimen
    125 psi (862 kPa = 125 psi).
 
+SEGUNDA PASADA (2026-12-17): TEXTO IMPRESO
+-----------------------------------------
+Los consumidores que muestran la tabla tal como esta impresa (el sitio de
+consulta de B31.3) necesitan la cadena exacta de cada celda, no el float: el
+float pierde los ceros finales (`2.00` ksi pasa a `2.0`) y el impreso mezcla las
+dos formas en la misma columna. Cada fila de valores de B-1, B-1C, B-4, B-5 y
+B-6 lleva ahora `printed`: un dict campo -> texto tal como sale en el folio
+(`...` impreso como "\u2026", miles con espacio, signo menos U+2212). Se
+cotejo celda a celda contra el texto del PDF; los VALORES no cambian.
+Tambien: fracciones de B-6 con espacio entre entero y fraccion, DN de B-5 siempre
+como cadena, cabeceras `100\u00b0- F` -> `100\u00b0F` y la observacion de D2846 en B-1C.
+
 USO
 ---
     python completar_apendice_b.py --resources ..\\..\\..\\resources [--dry-run]
@@ -158,6 +170,136 @@ OBSERVACIONES = {
 }
 
 
+# ---------------------------------------------------------------------------
+# 8. Texto impreso por celda (segunda pasada, 2026-12-17)
+# ---------------------------------------------------------------------------
+PUNTOS = "\u2026"
+CAMPOS_IMPRESOS = {
+    "table_b_1.json": ["cell_class", "minimum", "maximum", "23_c", "38_c", "82_c", "93_c"],
+    "table_b_1c.json": ["cell_class", "minimum", "maximum", "73_f", "100_f", "180_f", "200_f"],
+    "table_b_4.json": ["class", "pressure_kpa", "psi", "minimum_c", "minimum_f",
+                       "maximum_c", "maximum_f"],
+    "table_b_5.json": ["size_range_dn", "nps", "kpa", "allowable_psi", "minimum_c",
+                       "minimum_f", "maximum_c", "maximum_f"],
+    "table_b_6.json": ["mm", "size_range_in", "pressure_kpa", "psi", "maximum_c",
+                       "maximum_f"],
+}
+# B-6: el codigo imprime 2 1/2 pulgadas; la extraccion lo leyo como "21/2".
+B6_TAM_PARTIDO = {"3\u22158\u201321\u22152": "3\u22158\u20132 1\u22152"}
+CABECERA_PARTIDA = {"100\u00b0- F": "100\u00b0F", "180\u00b0- F": "180\u00b0F",
+                    "200\u00b0- F": "200\u00b0F"}
+GUION_PARTIDO = "speci- fications"
+
+OBS_D2846_B1C = (
+    "D2846 / CPVC4120: B-1C imprime 73 F como temperatura minima, mientras que B-1 "
+    "imprime \"...\" (sin valor) para esa misma fila. Asimetria del codigo; se "
+    "conserva lo impreso en cada edicion (folios 400 y 402)."
+)
+OBS_PE_B1 = (
+    "PE2708 a 0,80 ksi: D2737 imprime 5,52 MPa y D3035 / F714 imprimen 5,51 MPa. "
+    "PE4710 a 1,00 ksi: D2737 imprime 6,9 MPa y D3035 / F714 imprimen 6,89 MPa. Los "
+    "tres redondeos son del codigo y se conservan tal como estan impresos (folio 400)."
+)
+
+
+def _grupo_miles(n):
+    return "{:,}".format(n).replace(",", " ")
+
+
+def impreso(valor, decimales=None):
+    """Texto de una celda tal como lo imprime el folio."""
+    if valor is None:
+        return PUNTOS
+    if isinstance(valor, str):
+        return valor
+    if isinstance(valor, int):
+        txt = _grupo_miles(abs(valor))
+    elif decimales is not None:
+        txt = "%.*f" % (decimales, abs(valor))
+    else:
+        txt = repr(abs(valor))
+    return ("\u2212" + txt) if valor < 0 else txt
+
+
+def impresos_de_fila(archivo, r):
+    out = {}
+    for campo in CAMPOS_IMPRESOS[archivo]:
+        v = r.get(campo)
+        dec = None
+        # B-1C: los CPVC imprimen 2.0 / 0.5; todas las demas filas, dos decimales.
+        if (archivo == "table_b_1c.json" and campo.endswith("_f") and campo[0].isdigit()
+                and isinstance(v, float) and not str(r.get("material_designation", "")
+                                                      ).startswith("CPVC")):
+            dec = 2
+        # El tipo de celda es un codigo, no una cantidad: sin separador de miles.
+        if archivo == "table_b_6.json" and campo in ("mm", "size_range_in") and v is None:
+            out[campo] = None  # celda combinada con la fila de arriba: no imprime nada
+            continue
+        out[campo] = str(v) if (campo == "cell_class" and v is not None) \
+            else impreso(v, dec)
+    return out
+
+
+def anadir_impreso(doc, archivo):
+    """Idempotente: recalcula `printed` en cada fila de valores."""
+    n = 0
+    for r in doc["rows"]:
+        nuevo = impresos_de_fila(archivo, r)
+        if r.get("printed") != nuevo:
+            r["printed"] = nuevo
+            n += 1
+    if not n:
+        return []
+    return ["`printed` en %d filas: texto de cada celda tal como sale en el folio "
+            "(%s)" % (n, ", ".join(CAMPOS_IMPRESOS[archivo]))]
+
+
+def arreglar_texto(doc, archivo):
+    cambios = []
+    if archivo == "table_b_1c.json":
+        cols = doc["columns"]
+        nuevas = [CABECERA_PARTIDA.get(c, c) for c in cols]
+        if nuevas != cols:
+            doc["columns"] = nuevas
+            cambios.append("cabeceras `100\u00b0- F`, `180\u00b0- F`, `200\u00b0- F` -> sin el "
+                           "salto de linea: `100\u00b0F`, `180\u00b0F`, `200\u00b0F`")
+    if archivo in ("table_b_2.json", "table_b_3.json"):
+        notas = [n.replace(GUION_PARTIDO, "specifications") for n in doc["notes"]]
+        if notas != doc["notes"]:
+            doc["notes"] = notas
+            cambios.append("nota general: `speci- fications` (guion de fin de linea) -> "
+                           "`specifications`")
+    if archivo == "table_b_6.json":
+        for i, r in enumerate(doc["rows"]):
+            t = r.get("size_range_in")
+            if t in B6_TAM_PARTIDO:
+                r["size_range_in"] = B6_TAM_PARTIDO[t]
+                cambios.append("fila %d: size_range_in %r -> %r (2 1/2 pulgadas, no 21/2)"
+                               % (i, t, r["size_range_in"]))
+    if archivo == "table_b_5.json":
+        for i, r in enumerate(doc["rows"]):
+            for campo in ("size_range_dn", "nps"):
+                if not isinstance(r.get(campo), str):
+                    cambios.append("fila %d: %s %r -> %r (siempre cadena: el impreso "
+                                   "mezcla rangos y numeros)" % (i, campo, r[campo],
+                                                                 str(r[campo])))
+                    r[campo] = str(r[campo])
+    return cambios
+
+
+def anadir_observaciones(doc, archivo):
+    previas = doc.get("observaciones_del_codigo", [])
+    extra = {"table_b_1c.json": [OBS_D2846_B1C], "table_b_1.json": [OBS_PE_B1]}
+    cambios = []
+    for o in extra.get(archivo, []):
+        if o not in previas:
+            previas = previas + [o]
+            cambios.append("observacion del codigo anadida: " + o[:60] + "...")
+    if cambios:
+        doc["observaciones_del_codigo"] = previas
+    return cambios
+
+
 def cargar(ruta):
     return json.loads(ruta.read_text(encoding="utf-8"))
 
@@ -168,19 +310,28 @@ def guardar(ruta, doc):
 
 
 def sellar(doc, archivo, cambios):
+    """Anade los cambios de esta pasada a `extraction_amendments` sin borrar los
+    de pasadas anteriores. Sin cambios nuevos no toca nada (idempotente)."""
+    if not cambios:
+        return
+    hoy = datetime.date.today().isoformat()
+    previo = doc.get("extraction_amendments", {})
+    previos = previo.get("cambios", [])
+    marcados = ["[%s] %s" % (hoy, c) for c in cambios]
     doc["extraction_amendments"] = {
-        "fecha": datetime.date.today().isoformat(),
+        "fecha": hoy,
         "script": "completar_apendice_b.py",
-        "fuente": "appendix_b/fuente/APENDICE_B_ASME_B31_3_2024.pdf (escaneo, sin capa "
-                  "de texto; correcciones transcritas y verificadas a ojo sobre la "
-                  "pagina ampliada)",
+        "fuente": "appendix_b/fuente/APENDICE_B_ASME_B31_3_2024.pdf (escaneo; "
+                  "correcciones transcritas y verificadas sobre la pagina; la pasada "
+                  "del 2026-12-17 se cotejo ademas contra el texto del PDF)",
         "folios_impresos": FOLIOS[archivo],
-        "alcance": "Solo identificacion y estructura: celdas fusionadas, columnas "
-                   "colapsadas, cabeceras desalineadas y notas. Los valores NO se "
-                   "tocan: se cotejaron fila a fila contra el impreso y son correctos.",
-        "cambios": cambios,
+        "alcance": "Solo identificacion, estructura y texto impreso: celdas fusionadas, "
+                   "columnas colapsadas, cabeceras desalineadas, notas y `printed`. Los "
+                   "valores NO se tocan: se cotejaron fila a fila contra el impreso y "
+                   "son correctos.",
+        "cambios": previos + marcados,
     }
-    if archivo in OBSERVACIONES:
+    if archivo in OBSERVACIONES and "observaciones_del_codigo" not in doc:
         doc["observaciones_del_codigo"] = OBSERVACIONES[archivo]
 
 
@@ -301,6 +452,7 @@ def main():
     ap.add_argument("--resources", required=True, type=Path)
     ap.add_argument("--dry-run", action="store_true", help="informa sin escribir")
     a = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
 
     base = a.resources / APXB
     if not base.is_dir():
@@ -310,6 +462,7 @@ def main():
     trabajo = [
         ("table_b_1.json", lambda d: arreglar_b1(d, es_si=True)),
         ("table_b_1c.json", lambda d: arreglar_b1(d, es_si=False)),
+        ("table_b_2.json", lambda d: []),
         ("table_b_3.json", arreglar_b3),
         ("table_b_4.json", arreglar_b4),
         ("table_b_5.json", arreglar_b5),
@@ -322,6 +475,12 @@ def main():
         ruta = base / archivo
         doc = cargar(ruta)
         cambios = fn(doc)
+        if archivo in CAMPOS_IMPRESOS:
+            cambios += arreglar_texto(doc, archivo)
+            cambios += anadir_observaciones(doc, archivo)
+            cambios += anadir_impreso(doc, archivo)
+        elif archivo in ("table_b_2.json", "table_b_3.json"):
+            cambios += arreglar_texto(doc, archivo)
         print("=" * 74)
         print("%s  folios %s" % (archivo, FOLIOS[archivo]))
         print("=" * 74)
